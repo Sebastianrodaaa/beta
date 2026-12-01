@@ -88,3 +88,24 @@ def test_foot_never_shares_the_hand_hold():
     from beta.jev import to_decision
     d = to_decision(0, {"right hand -> H7": 0.5, "right foot -> H7": 0.3, "left foot -> H3": 0.2}, 0.4, 0.0)
     assert d.hand[1] == 7 and d.foot == ("left foot", 3, 0.2)
+
+
+def test_new_big_hold_does_not_take_a_neighbour_track():
+    from beta.holds import Hold
+    img = wall()
+    trk = HoldTracker(LKBackend())
+    small = max(segment(img), key=lambda hd: -hd.anchor[0])     # hold at x~50
+    old = trk.step(img, [small])[0].id
+    m = np.zeros(small.mask.shape, np.uint8)
+    cv2.circle(m, (110, 60), 30, 1, -1)
+    big = Hold(m, None, (110.0, 60.0), 0.5, (80, 30, 60, 60))   # large gate reaches the small hold
+    got = {round(t.pos[0] / 10): t.id for t in trk.step(img, [big, small])}
+    assert got[5] == old and got[11] != old
+
+
+def test_footholds_survive_many_high_holds():
+    holds = [(i, 10 + i, 10 + i, 0.01, False) for i in range(1, 16)]         # 15 holds above the hands
+    holds += [(90, 60, 200, 0.01, False), (91, 120, 210, 0.01, False)]        # 2 under the hands
+    sc = Scene(0, (180, 240), holds, {"left": (60, 150, None), "right": (120, 150, None)})
+    state, options = compile_scene(sc)
+    assert "left foot -> H90" in options and "right foot -> H91" in options

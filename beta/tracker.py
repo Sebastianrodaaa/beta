@@ -131,16 +131,20 @@ class HoldTracker:
             t.pos = pts[t.slot]
             t.visible = bool(vis[t.slot]) and 0 <= t.pos[0] < w and 0 <= t.pos[1] < h
         matched, used = [], set()
-        for hold in holds:
+        live = [t for t in self.tracks.values() if t.visible]
+        inside = {}  # track id -> index of the hold whose mask holds its point
+        for k, hold in enumerate(holds):
+            for t in live:
+                if t.id not in inside and hold.mask[int(t.pos[1]), int(t.pos[0])] > 0:
+                    inside[t.id] = k
+        for k, hold in enumerate(holds):
             best, best_d = None, None
-            for t in self.tracks.values():
-                if t.id in used or not t.visible:
+            gate = np.sqrt(hold.area * h * w) * 0.75
+            for t in live:
+                if t.id in used or inside.get(t.id, k) != k:
                     continue
-                x, y = int(t.pos[0]), int(t.pos[1])
-                inside = hold.mask[y, x] > 0
                 d = float(np.hypot(t.pos[0] - hold.anchor[0], t.pos[1] - hold.anchor[1]))
-                gate = np.sqrt(hold.area * h * w) * 0.75
-                if (inside or d < gate) and (best_d is None or d < best_d):
+                if (t.id in inside or d < gate) and (best_d is None or d < best_d):
                     best, best_d = t, d
             if best is None:
                 if not self.free:
