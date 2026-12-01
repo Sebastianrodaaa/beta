@@ -141,7 +141,7 @@ class HoldTracker:
             best, best_d = None, None
             gate = np.sqrt(hold.area * h * w) * 0.75
             for t in live:
-                if t.id in used or inside.get(t.id, k) != k:
+                if t.id in used or t.id not in self.tracks or inside.get(t.id, k) != k:
                     continue
                 d = float(np.hypot(t.pos[0] - hold.anchor[0], t.pos[1] - hold.anchor[1]))
                 if (t.id in inside or d < gate) and (best_d is None or d < best_d):
