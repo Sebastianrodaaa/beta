@@ -45,6 +45,16 @@ def _size(area):
     return "large" if area > 0.02 else "medium" if area > 0.006 else "small"
 
 
+def _pick_holds(holds, above_y, n=12, n_above=8):
+    """Keep the highest holds for hands and the nearest holds under the hands for feet."""
+    above = sorted((t for t in holds if t[2] < above_y), key=lambda t: t[2])
+    below = sorted((t for t in holds if t[2] >= above_y), key=lambda t: t[2] - above_y)
+    keep = above[:n_above]
+    keep += below[:n - len(keep)]
+    keep += above[n_above:n_above + n - len(keep)]
+    return sorted(keep, key=lambda t: t[2])
+
+
 def compile_scene(scene):
     """Return (state, options) for one decision."""
     w, h = scene.size
@@ -60,9 +70,9 @@ def compile_scene(scene):
             lines.append(f"{side.capitalize()} hand: {on} at {n(hd[0], hd[1])}.")
     lines.append("Feet: usually below the view; foot holds are blue holds under the hands.")
     lines.append("Blue holds in view:")
-    holds = sorted(scene.holds, key=lambda t: t[2])[:12]
     ref = [v for v in scene.hands.values() if v is not None]
     hy = np.mean([v[1] for v in ref]) if ref else h * 0.6
+    holds = _pick_holds(scene.holds, hy - 0.05 * h)
     for hid, x, y, area, used in holds:
         rel = "above the hands" if y < hy - 0.05 * h else "below the hands" if y > hy + 0.05 * h else "level with the hands"
         held = [s for s, v in scene.hands.items() if v is not None and v[2] == hid]
