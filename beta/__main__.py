@@ -1,7 +1,10 @@
 import argparse
+import os
 import json
 import shutil
 import subprocess
+import sys
+import tempfile
 from pathlib import Path
 
 from .pipeline import run
@@ -27,7 +30,11 @@ def main():
     a = ap.parse_args()
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    raw = out.with_suffix(".raw.mp4")
+    if out.resolve() == Path(a.video).resolve():
+        sys.exit("--out must differ from the input video")
+    fd, raw = tempfile.mkstemp(suffix=".mp4", prefix=".render-", dir=out.parent)
+    os.close(fd)
+    raw = Path(raw)
     s = run(a.video, raw, tracker=a.tracker, tapir_checkpoint=a.tapir_checkpoint, hand_model=a.hand_model,
             policy=a.policy, jev_url=a.jev_url, send_image=a.image, mode=a.mode, proc_width=a.proc_width,
             out_width=a.out_width, refresh_s=a.refresh, max_frames=a.max_frames, log=out.with_suffix(".json"), show=a.show)
@@ -36,7 +43,7 @@ def main():
                         "-crf", "23", "-movflags", "+faststart", str(out)], check=True)
         raw.unlink()
     else:
-        raw.rename(out)
+        raw.replace(out)
     print(json.dumps({k: v for k, v in s.items() if k != "decisions"} | {"n_decisions": len(s["decisions"])}))
 
 
