@@ -34,6 +34,8 @@ def run(video, out, *, tracker="lk", tapir_checkpoint=None, hand_model="models/h
     ow, oh = out_width, int(round(H * out_width / W))
     scale = ow / pw
     writer = cv2.VideoWriter(str(out), cv2.VideoWriter_fourcc(*"mp4v"), fps, (ow, oh)) if out else None
+    if writer is not None and not writer.isOpened():
+        raise RuntimeError(f"cannot open video writer for {out}")
     trk = make_tracker(tracker, tapir_checkpoint)
     hands_det = HandDetector(hand_model, fps=fps)
     decider = AsyncDecider(make_policy(policy, jev_url, send_image))

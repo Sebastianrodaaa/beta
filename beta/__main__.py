@@ -35,15 +35,20 @@ def main():
     fd, raw = tempfile.mkstemp(suffix=".mp4", prefix=".render-", dir=out.parent)
     os.close(fd)
     raw = Path(raw)
-    s = run(a.video, raw, tracker=a.tracker, tapir_checkpoint=a.tapir_checkpoint, hand_model=a.hand_model,
-            policy=a.policy, jev_url=a.jev_url, send_image=a.image, mode=a.mode, proc_width=a.proc_width,
-            out_width=a.out_width, refresh_s=a.refresh, max_frames=a.max_frames, log=out.with_suffix(".json"), show=a.show)
-    if shutil.which("ffmpeg"):
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                        "-crf", "23", "-movflags", "+faststart", str(out)], check=True)
-        raw.unlink()
-    else:
-        raw.replace(out)
+    try:
+        s = run(a.video, raw, tracker=a.tracker, tapir_checkpoint=a.tapir_checkpoint, hand_model=a.hand_model,
+                policy=a.policy, jev_url=a.jev_url, send_image=a.image, mode=a.mode, proc_width=a.proc_width,
+                out_width=a.out_width, refresh_s=a.refresh, max_frames=a.max_frames, log=out.with_suffix(".json"),
+                show=a.show)
+        if not s["frames"]:
+            sys.exit(f"no frames rendered from {a.video}")
+        if shutil.which("ffmpeg"):
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                            "-crf", "23", "-movflags", "+faststart", str(out)], check=True)
+        else:
+            raw.replace(out)
+    finally:
+        raw.unlink(missing_ok=True)
     print(json.dumps({k: v for k, v in s.items() if k != "decisions"} | {"n_decisions": len(s["decisions"])}))
 
 
