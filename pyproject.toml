@@ -1,0 +1,20 @@
+[project]
+name = "beta"
+version = "0.1.0"
+description = "Real-time climbing beta: computer vision + JEV System 1 policy highlights the next hand/foot hold on a route."
+requires-python = ">=3.10"
+dependencies = ["numpy", "opencv-python", "mediapipe>=0.10.14", "httpx"]
+
+[project.optional-dependencies]
+tapir = ["torch", "einshape", "dm-tree", "tapnet @ git+https://github.com/google-deepmind/tapnet.git"]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["beta"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
